@@ -8,7 +8,7 @@ from litellm import completion
 
 from dotenv import load_dotenv
 
-from eveluation.test import TestQuestion, load_tests
+from evaluation.test import TestQuestion, load_tests
 
 from implementation.answer import answer_question, fetch_context
 
@@ -44,7 +44,7 @@ def calculate_mrr(keyword: str, retrieved_docs: list) -> float:
     
     keyword_lower = keyword.lower()
 
-    for rank, doc in enumerate(retrieved_docs, start=1) -> float:
+    for rank, doc in enumerate(retrieved_docs, start=1):
         if keyword_lower in doc.page_content.lower():
             return 1.0 / rank
 
@@ -77,10 +77,124 @@ def calculate_ndcg(keyword: str, retrieved_docs: list, k: int=10) -> float:
 def evaluate_retrieval(test: TestQuestion, k: int = 10) -> RetrievalEval:
     """
       Evaluate retrieval performance for a test question
+      
+      Args:
+          test: TestQuestion object containing question and keywords
+          k: Number of top documents to retrieve (default 10)
+
+      Returns:
+        RetrievalEval object with MRR, nDCG and keyword coverage metrics
+    """
+
+    retrieved_docs = fetch_context(test.question)
+
+    # Calculate MRR (Average using all key words)
+
+    mrr_scores = [calculate_mrr(keyword, retrieved_docs) for keyword in test.keywords]
+    
+    avg_mrr = sum(mrr_scores) / len(mrr_scores) if mrr_scores else 0.0
+
+
+    # Calculate nDCG (average across all keywords)
+
+    ndcg_scores = [calculate_ndcg(keyword, retrieved_docs, k) for keyword in test.keywords]
+    avg_ndcg = sum(ndcg_scores) / len(ndcg_scores) if ndcg_scores else 0.0
+
+   # Calculate keyword coverage 
+     
+    keywords_found = sum(1 for score in mrr_scores if score > 0)
+    total_keywords = len(test.keywords)
+    keyword_coverage = (keywords_found / total_keywords * 100) if total_keywords > 0 else 0.0
+    
+
+    return RetrievalEval(
+      mrr=avg_mrr,
+      ndcg=avg_ndcg,
+      keywords_found = keywords_found,
+      total_keywords = total_keywords,
+      keyword_coverage = keyword_coverage
+      )
+
+
+def evaluate_answer(test: TestQuestion) -> tuple[AnswerEval, str, list]:
+    """
+    Evaluate answer quality using LLM as a judge
+
+    Args:
+      test: Test question object containing question and reference answer
 
     """
 
-    retrieved_docs = 
+    generated_answer, retrieved_docs = answer_question(test.question)
+
+
+    #LLM judge prompt
+
+    judge_messages = [
+       {
+        "role": "system",
+        "content": "You are an expert evaluator"
+       },
+
+       {
+        "role": "user",
+        "content": f""" Question:
+ {test.question}
+
+Generated Answer:
+{generated_answer}
+
+Reference Answer:
+{test.reference_answer}
+
+"""
+}
+]
+   # Call LLM judge with structured outputs
+
+    judge_response = completion(mode=MODEL, messages=judge_messages, response_format=AnswerEval)
+
+    answer_eval = AnswerEval.model_validate_json(judge_response.choices[0].message.content)
+
+    return answer_eval, genrated_answer, retrieved_docs
+  
+
+ 
+       
+
+
+
+
+
+      
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+   
+ 
+
+    
+
+
+ 
+           
 
 
 
