@@ -20,7 +20,7 @@ db_name = "vector_db"
 
 class RetrievalEval(BaseModel):
     """ Evaluation metrics for retrieval performance """
-    
+
     mrr: float = Field(description="Mean Reciprocal Rank - average across all keywords")
     ndcg: float = Field(description="Normalised discount cumulative gain (binary relevance)")
     keywords_found: int = Field(description=" Number of keywords found in top-k results")
@@ -29,9 +29,9 @@ class RetrievalEval(BaseModel):
 
 class AnswerEval(BaseModel):
     """ LLM as a judge evaluation of answer quality """
-    
+
     feedback: str = Field(description = "Concise feedback on answer quality and compare it to the reference answer and evaluating based on the retrieved")
-    
+
     accuracy: float = Field(description = "How actually the correct answer compared to the reference answer")
 
     completness: float = Field(description = "How complete is the answer in addressing in all apsects of the question?")
@@ -41,7 +41,7 @@ class AnswerEval(BaseModel):
 
 def calculate_mrr(keyword: str, retrieved_docs: list) -> float:
     """ Calculate reciprocal rank for a single keyword """
-    
+
     keyword_lower = keyword.lower()
 
     for rank, doc in enumerate(retrieved_docs, start=1):
@@ -61,7 +61,7 @@ def calculate_dcg(relevances: list[int], k:int) -> float:
 
 
 def calculate_ndcg(keyword: str, retrieved_docs: list, k: int=10) -> float:
-    
+
     relevances = [
       1 if keyword_lower in doc.page_content.lower() else 0 for doc in retrieved_docs[:k]
     ]
@@ -77,7 +77,7 @@ def calculate_ndcg(keyword: str, retrieved_docs: list, k: int=10) -> float:
 def evaluate_retrieval(test: TestQuestion, k: int = 10) -> RetrievalEval:
     """
       Evaluate retrieval performance for a test question
-      
+
       Args:
           test: TestQuestion object containing question and keywords
           k: Number of top documents to retrieve (default 10)
@@ -91,7 +91,7 @@ def evaluate_retrieval(test: TestQuestion, k: int = 10) -> RetrievalEval:
     # Calculate MRR (Average using all key words)
 
     mrr_scores = [calculate_mrr(keyword, retrieved_docs) for keyword in test.keywords]
-    
+
     avg_mrr = sum(mrr_scores) / len(mrr_scores) if mrr_scores else 0.0
 
 
@@ -100,12 +100,12 @@ def evaluate_retrieval(test: TestQuestion, k: int = 10) -> RetrievalEval:
     ndcg_scores = [calculate_ndcg(keyword, retrieved_docs, k) for keyword in test.keywords]
     avg_ndcg = sum(ndcg_scores) / len(ndcg_scores) if ndcg_scores else 0.0
 
-   # Calculate keyword coverage 
-     
+   # Calculate keyword coverage
+
     keywords_found = sum(1 for score in mrr_scores if score > 0)
     total_keywords = len(test.keywords)
     keyword_coverage = (keywords_found / total_keywords * 100) if total_keywords > 0 else 0.0
-    
+
 
     return RetrievalEval(
       mrr=avg_mrr,
@@ -157,71 +157,3 @@ Reference Answer:
     answer_eval = AnswerEval.model_validate_json(judge_response.choices[0].message.content)
 
     return answer_eval, genrated_answer, retrieved_docs
-  
-
- 
-       
-
-
-
-
-
-      
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- 
-
-   
- 
-
-    
-
-
- 
-           
-
-
-
-
-
-
-
-
-
-    
-
-
-
-   
-    
-
-
-
-
-
-
-
-
-
-
-
-        
-            
-    
-     
